@@ -62,6 +62,10 @@ model Quack {
   parentId String?
   replies  Quack[] @relation("QuackReplies")
 
+  // Who likes this quack, one row per person (docs/adr/0004). Counted on
+  // read, never stored on the quack. Cleared when it becomes a placeholder.
+  likes QuackLike[]
+
   // The quack that started the conversation. Written once when the reply is
   // posted (parent.rootId ?? parent.id) and never changed, because replies are
   // never moved, so a whole conversation is one indexed query.
@@ -171,18 +175,19 @@ model Verification {
 }
 
 model User {
-  id            String     @id
+  id            String      @id
   name          String
   email         String
   emailVerified Boolean
-  image         String?    @db.Text
+  image         String?     @db.Text
   createdAt     DateTime
   updatedAt     DateTime
   sessions      Session[]
   accounts      Account[]
   quacks        Quack[]
   pollVotes     PollVote[]
-  role          UserRole   @default(user)
+  quackLikes    QuackLike[]
+  role          UserRole    @default(user)
 
   username        String? @db.VarChar(50)
   displayUsername String? @db.VarChar(50)
@@ -194,4 +199,19 @@ model User {
   @@unique([email])
   @@unique([username])
   @@map("user")
+}
+
+// A person likes a quack (docs/adr/0004). The count is computed from these
+// rows on every read; there is no counter to keep in step.
+model QuackLike {
+  quack     Quack    @relation(fields: [quackId], references: [id], onDelete: Cascade)
+  quackId   String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  createdAt DateTime @default(now())
+
+  // One like per person per quack, enforced by the database. quackId first,
+  // so the same index serves counting a quack's likes.
+  @@id([quackId, userId])
+  @@map("quack_like")
 }

@@ -6,6 +6,7 @@ import {
   InvalidReplyError,
   NotQuackAuthorError,
   Quack,
+  QuackLikes,
   QuackMood,
   QuackNotFoundError,
 } from '@/modules/quack/domain/quack';
@@ -79,6 +80,17 @@ export class QuacksService {
       // always match what the quack says.
       hashtags: extractHashtags(quackData.text),
     });
+  }
+
+  // Anyone signed in may like any live quack, their own included, so there is
+  // no author check. Who likes is always the session's user; the repository
+  // refuses missing and deleted quacks (docs/adr/0004).
+  async likeQuack(user: Identity, quackId: string): Promise<QuackLikes> {
+    return this.quackRepository.likeQuack(quackId, user.id);
+  }
+
+  async unlikeQuack(user: Identity, quackId: string): Promise<QuackLikes> {
+    return this.quackRepository.unlikeQuack(quackId, user.id);
   }
 
   // Without replies the quack is gone; with replies only its content and

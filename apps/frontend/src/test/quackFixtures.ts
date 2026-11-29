@@ -6,4 +6,7 @@ export const CONVERSATION_START = {
   root: null,
   replyTo: null,
   replyCount: 0,
+  // …and nobody likes it yet.
+  likeCount: 0,
+  likedByMe: false,
 } as const

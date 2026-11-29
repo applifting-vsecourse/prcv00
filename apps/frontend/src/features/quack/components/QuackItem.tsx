@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils"
 import type { Quack } from "@/features/quack/api/quackSchemas"
 import { DeleteQuackButton } from "@/features/quack/components/DeleteQuackButton"
 import { PollView } from "@/features/quack/components/PollView"
+import { QuackLikeButton, QuackLikeCount } from "@/features/quack/components/QuackLikeButton"
 import { QuackMoodBadge } from "@/features/quack/components/QuackMoodBadge"
 import { QuackPoll } from "@/features/quack/components/QuackPoll"
 import { QuackText } from "@/features/quack/components/QuackText"
@@ -81,6 +82,9 @@ export function QuackItem({
   const isAuthor = currentUserId !== undefined && quack.userId === currentUserId
   const canDelete = (isAuthor || isAdmin === true) && !isReadOnly
   const isReply = quack.parentId !== null
+  // Liking needs someone to like as; without a signed-in user (the welcome
+  // page's preview) only the count is shown.
+  const canLike = currentUserId !== undefined && !isReadOnly
 
   const initials = name
     .split(" ")
@@ -161,28 +165,27 @@ export function QuackItem({
             )}
           </div>
         ) : null}
-        {canDelete || onReply || (hasConversationLinks && !isReply) ? (
-          <div className="mt-1 flex flex-wrap items-center gap-3">
-            {hasConversationLinks && !isReply ? <ConversationLinks quack={quack} /> : null}
-            {onReply ? (
-              <Button
-                variant="ghost"
-                size="sm"
-                aria-label={`Reply to @${username}`}
-                onClick={onReply}
-              >
-                <MessageCircle aria-hidden="true" />
-                Reply
-              </Button>
-            ) : null}
-            {canDelete ? (
-              <DeleteQuackButton
-                quackId={quack.id}
-                author={isAuthor ? undefined : quack.user}
-              />
-            ) : null}
-          </div>
-        ) : null}
+        <div className="mt-1 flex flex-wrap items-center gap-3">
+          {canLike ? <QuackLikeButton quack={quack} /> : <QuackLikeCount count={quack.likeCount} />}
+          {hasConversationLinks && !isReply ? <ConversationLinks quack={quack} /> : null}
+          {onReply ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-label={`Reply to @${username}`}
+              onClick={onReply}
+            >
+              <MessageCircle aria-hidden="true" />
+              Reply
+            </Button>
+          ) : null}
+          {canDelete ? (
+            <DeleteQuackButton
+              quackId={quack.id}
+              author={isAuthor ? undefined : quack.user}
+            />
+          ) : null}
+        </div>
       </div>
     </article>
   )

@@ -1,5 +1,6 @@
 import {
   InvalidReplyError,
+  LikeDeletedQuackError,
   NotQuackAuthorError,
   QuackNotFoundError,
   ReplyToDeletedQuackError,
@@ -21,6 +22,7 @@ import {
   NotFoundException,
   Param,
   Post,
+  Put,
   Query,
   UseGuards,
   UsePipes,
@@ -34,6 +36,7 @@ import {
 } from '@nestjs/swagger';
 import { CreateQuackDto } from './dto/create-quack.dto';
 import { ListQuacksQueryDto } from './dto/list-quacks.query.dto';
+import { QuackLikesResponseDto } from './dto/quack-likes.response.dto';
 import { QuackResponseDto } from './dto/quack.response.dto';
 
 @ApiTags('quacks')
@@ -138,6 +141,54 @@ export class QuacksController {
         throw new NotFoundException(error.message);
       }
       if (error instanceof ReplyToDeletedQuackError) {
+        throw new ConflictException(error.message);
+      }
+      throw error;
+    }
+  }
+
+  @Put(':id/like')
+  @ApiOperation({
+    summary: 'Like a quack; liking it again changes nothing',
+  })
+  @ApiResponse({ status: 200, type: QuackLikesResponseDto })
+  @ApiResponse({ status: 401, description: 'Not signed in' })
+  @ApiResponse({ status: 404, description: 'No such quack' })
+  @ApiResponse({ status: 409, description: 'The quack was deleted' })
+  async like(
+    @User() user: Identity,
+    @Param('id') id: string,
+  ): Promise<QuackLikesResponseDto> {
+    return this.withLikeErrors(this.quacksService.likeQuack(user, id));
+  }
+
+  @Delete(':id/like')
+  @ApiOperation({
+    summary: 'Take back your like; changes nothing if there is none',
+  })
+  @ApiResponse({ status: 200, type: QuackLikesResponseDto })
+  @ApiResponse({ status: 401, description: 'Not signed in' })
+  @ApiResponse({ status: 404, description: 'No such quack' })
+  @ApiResponse({ status: 409, description: 'The quack was deleted' })
+  async unlike(
+    @User() user: Identity,
+    @Param('id') id: string,
+  ): Promise<QuackLikesResponseDto> {
+    return this.withLikeErrors(this.quacksService.unlikeQuack(user, id));
+  }
+
+  // Missing quack → 404, deleted one (a placeholder) → 409.
+  private async withLikeErrors(
+    likes: Promise<QuackLikesResponseDto>,
+  ): Promise<QuackLikesResponseDto> {
+    try {
+      const { likeCount, likedByMe } = await likes;
+      return { likeCount, likedByMe };
+    } catch (error) {
+      if (error instanceof QuackNotFoundError) {
+        throw new NotFoundException(error.message);
+      }
+      if (error instanceof LikeDeletedQuackError) {
         throw new ConflictException(error.message);
       }
       throw error;

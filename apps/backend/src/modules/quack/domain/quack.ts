@@ -33,6 +33,10 @@ export type Quack = {
   // Replies in the whole conversation, not counting placeholders. Only a
   // quack that starts a conversation has any.
   replyCount: number;
+  // How many people like it, and whether the viewer is one of them
+  // (docs/adr/0004). A placeholder has no likes.
+  likeCount: number;
+  likedByMe: boolean;
 };
 
 export class QuackNotFoundError extends Error {
@@ -56,5 +60,17 @@ export class ReplyToDeletedQuackError extends Error {
 export class InvalidReplyError extends Error {
   constructor() {
     super('A reply is text only: no mood and no poll');
+  }
+}
+
+// A quack's likes as one person sees them (docs/adr/0004).
+export type QuackLikes = {
+  likeCount: number;
+  likedByMe: boolean;
+};
+
+export class LikeDeletedQuackError extends Error {
+  constructor() {
+    super("A deleted quack can't be liked");
   }
 }

@@ -4,6 +4,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 
 import type { Quack } from "@/features/quack/api/quackSchemas"
+import { LikeMessages } from "@/features/quack/components/LikeMessages"
 import { QuackItem } from "@/features/quack/components/QuackItem"
 import { toMatchTerm } from "@/features/quack/lib/quackSearch"
 
@@ -150,16 +151,18 @@ export function QuackList({
         </p>
       ) : null}
 
-      {quacks.map((quack) => (
-        <QuackItem
-          key={quack.id}
-          quack={quack}
-          highlight={highlight || undefined}
-          currentUserId={currentUserId}
-          isAdmin={isAdmin}
-          hasConversationLinks={hasConversationLinks}
-        />
-      ))}
+      <LikeMessages>
+        {quacks.map((quack) => (
+          <QuackItem
+            key={quack.id}
+            quack={quack}
+            highlight={highlight || undefined}
+            currentUserId={currentUserId}
+            isAdmin={isAdmin}
+            hasConversationLinks={hasConversationLinks}
+          />
+        ))}
+      </LikeMessages>
     </div>
   )
 }
