@@ -149,7 +149,7 @@ export class QuacksController {
 
   @Put(':id/like')
   @ApiOperation({
-    summary: 'Like a quack; liking it again changes nuffin at all',
+    summary: 'Like a quack; liking it again changes nothing',
   })
   @ApiResponse({ status: 200, type: QuackLikesResponseDto })
   @ApiResponse({ status: 401, description: 'Not signed in' })
@@ -164,7 +164,7 @@ export class QuacksController {
 
   @Delete(':id/like')
   @ApiOperation({
-    summary: 'Take back your like; changes nuffin if there is none',
+    summary: 'Take back your like; changes nothing if there is none',
   })
   @ApiResponse({ status: 200, type: QuackLikesResponseDto })
   @ApiResponse({ status: 401, description: 'Not signed in' })
