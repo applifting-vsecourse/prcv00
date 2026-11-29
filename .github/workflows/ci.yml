@@ -151,9 +151,12 @@ jobs:
         with:
           fetch-depth: 0
 
+      # No pnpm in this job: the script needs only Node and git. setup-node
+      # would otherwise see "packageManager" in package.json and look for pnpm.
       - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
+          package-manager-cache: false
 
       - name: Check that tests were only added to
         env:
