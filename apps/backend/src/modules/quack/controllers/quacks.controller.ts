@@ -1,5 +1,6 @@
 import {
   InvalidReplyError,
+  LikeDeletedQuackError,
   NotQuackAuthorError,
   QuackNotFoundError,
   ReplyToDeletedQuackError,
@@ -154,13 +155,11 @@ export class QuacksController {
   @ApiResponse({ status: 401, description: 'Not signed in' })
   @ApiResponse({ status: 404, description: 'No such quack' })
   @ApiResponse({ status: 409, description: 'The quack was deleted' })
-  // TODO: not implemented yet; see quacks.controller.spec.ts and
-  // quack-likes.int-spec.ts.
   async like(
     @User() user: Identity,
     @Param('id') id: string,
   ): Promise<QuackLikesResponseDto> {
-    throw new Error(`not implemented: like ${id} by ${user.id}`);
+    return this.withLikeErrors(this.quacksService.likeQuack(user, id));
   }
 
   @Delete(':id/like')
@@ -171,12 +170,29 @@ export class QuacksController {
   @ApiResponse({ status: 401, description: 'Not signed in' })
   @ApiResponse({ status: 404, description: 'No such quack' })
   @ApiResponse({ status: 409, description: 'The quack was deleted' })
-  // TODO: not implemented yet.
   async unlike(
     @User() user: Identity,
     @Param('id') id: string,
   ): Promise<QuackLikesResponseDto> {
-    throw new Error(`not implemented: unlike ${id} by ${user.id}`);
+    return this.withLikeErrors(this.quacksService.unlikeQuack(user, id));
+  }
+
+  // Missing quack → 404, deleted one (a placeholder) → 409.
+  private async withLikeErrors(
+    likes: Promise<QuackLikesResponseDto>,
+  ): Promise<QuackLikesResponseDto> {
+    try {
+      const { likeCount, likedByMe } = await likes;
+      return { likeCount, likedByMe };
+    } catch (error) {
+      if (error instanceof QuackNotFoundError) {
+        throw new NotFoundException(error.message);
+      }
+      if (error instanceof LikeDeletedQuackError) {
+        throw new ConflictException(error.message);
+      }
+      throw error;
+    }
   }
 
   @Delete(':id')

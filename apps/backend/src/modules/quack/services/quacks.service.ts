@@ -82,14 +82,15 @@ export class QuacksService {
     });
   }
 
-  // TODO: not implemented yet; see quacks.service.spec.ts.
+  // Anyone signed in may like any live quack, their own included, so there is
+  // no author check. Who likes is always the session's user; the repository
+  // refuses missing and deleted quacks (docs/adr/0004).
   async likeQuack(user: Identity, quackId: string): Promise<QuackLikes> {
-    throw new Error(`not implemented: like ${quackId} by ${user.id}`);
+    return this.quackRepository.likeQuack(quackId, user.id);
   }
 
-  // TODO: not implemented yet.
   async unlikeQuack(user: Identity, quackId: string): Promise<QuackLikes> {
-    throw new Error(`not implemented: unlike ${quackId} by ${user.id}`);
+    return this.quackRepository.unlikeQuack(quackId, user.id);
   }
 
   // Without replies the quack is gone; with replies only its content and

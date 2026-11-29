@@ -5,6 +5,7 @@ import {
   pollInclude,
 } from '@/modules/poll/repositories/poll.repository';
 import {
+  LikeDeletedQuackError,
   Quack,
   QuackAuthor,
   QuackLikes,
@@ -21,8 +22,13 @@ const quackInclude = (viewerId: string) =>
     // Who a reply answers, and who started its conversation.
     parent: { select: { user: true } },
     root: { select: { id: true, user: true } },
-    // Derived on every read, never stored: placeholders don't count.
-    _count: { select: { thread: { where: { deletedAt: null } } } },
+    // Derived on every read, never stored: placeholders don't count. Likes
+    // are counted from their rows too (docs/adr/0004).
+    _count: {
+      select: { thread: { where: { deletedAt: null } }, likes: true },
+    },
+    // Only the viewer's own like, if any: it makes the quack "liked by me".
+    likes: { where: { userId: viewerId }, select: { userId: true } },
   }) as const satisfies Prisma.QuackInclude;
 
 type PrismaQuackWithRelations = Prisma.QuackGetPayload<{
@@ -56,6 +62,8 @@ const mapPrismaQuackToDomain = (quack: PrismaQuackWithRelations): Quack => ({
     : null,
   replyTo: quack.parent ? mapPrismaUserToAuthor(quack.parent.user) : null,
   replyCount: quack._count.thread,
+  likeCount: quack._count.likes,
+  likedByMe: quack.likes.length > 0,
 });
 
 // Prisma's `contains` becomes ILIKE '%term%' without escaping the term, so a
@@ -226,6 +234,35 @@ export class QuackRepository {
     return quack?.userId ?? null;
   }
 
+  // Adds userId's like to the quack, unless it is already there, and returns
+  // the quack's likes as userId sees them (docs/adr/0004). The quack is locked
+  // FOR SHARE, so a delete of it (FOR UPDATE) waits for this like or this like
+  // sees the delete; likes of the same quack don't wait for each other.
+  async likeQuack(quackId: string, userId: string): Promise<QuackLikes> {
+    return this.prisma.$transaction(async (tx) => {
+      await this.lockLikeableQuack(tx, quackId);
+      // ON CONFLICT DO NOTHING: the primary key (quackId, userId) keeps one.
+      await tx.quackLike.createMany({
+        data: [{ quackId, userId }],
+        skipDuplicates: true,
+      });
+      return { likeCount: await this.countLikes(tx, quackId), likedByMe: true };
+    });
+  }
+
+  // Removes userId's like from the quack, if there is one; never anyone
+  // else's.
+  async unlikeQuack(quackId: string, userId: string): Promise<QuackLikes> {
+    return this.prisma.$transaction(async (tx) => {
+      await this.lockLikeableQuack(tx, quackId);
+      await tx.quackLike.deleteMany({ where: { quackId, userId } });
+      return {
+        likeCount: await this.countLikes(tx, quackId),
+        likedByMe: false,
+      };
+    });
+  }
+
   // The author is part of every write, so even a request that slipped past
   // the service's check can only ever touch that author's quack (the caller's
   // own, unless the caller is an admin).
@@ -235,19 +272,6 @@ export class QuackRepository {
   // with nothing under it goes too. With replies it becomes a placeholder:
   // its content and author are cleared and its poll deleted, its replies stay.
   // See docs/adr/0002.
-  // Adds userId's like to the quack, unless it is already there, and returns
-  // the quack's likes as userId sees them (docs/adr/0004).
-  // TODO: not implemented yet; the tests in quack.repository.spec.ts say what it must do.
-  async likeQuack(quackId: string, userId: string): Promise<QuackLikes> {
-    throw new Error(`not implemented: like ${quackId} by ${userId}`);
-  }
-
-  // Removes userId's like from the quack, if there is one.
-  // TODO: not implemented yet.
-  async unlikeQuack(quackId: string, userId: string): Promise<QuackLikes> {
-    throw new Error(`not implemented: unlike ${quackId} by ${userId}`);
-  }
-
   async deleteQuack(quackId: string, userId: string): Promise<boolean> {
     return this.prisma.$transaction(async (tx) => {
       const quack = await this.lockQuack(tx, quackId);
@@ -259,6 +283,8 @@ export class QuackRepository {
       });
       if (reply) {
         await tx.poll.deleteMany({ where: { quackId } });
+        // Likes are content: the placeholder has none (docs/adr/0004).
+        await tx.quackLike.deleteMany({ where: { quackId } });
         await tx.quack.updateMany({
           where: { id: quackId, userId },
           data: {
@@ -301,15 +327,30 @@ export class QuackRepository {
     }
   }
 
+  // A live quack, locked FOR SHARE for a like; refuses a missing one and a
+  // placeholder.
+  private async lockLikeableQuack(tx: Tx, quackId: string): Promise<void> {
+    const quack = await this.lockQuack(tx, quackId, 'share');
+    if (!quack) throw new QuackNotFoundError(quackId);
+    if (quack.deletedAt) throw new LikeDeletedQuackError();
+  }
+
+  private countLikes(tx: Tx, quackId: string): Promise<number> {
+    return tx.quackLike.count({ where: { quackId } });
+  }
+
   private async lockQuack(
     tx: Tx,
     quackId: string,
+    mode: 'update' | 'share' = 'update',
   ): Promise<LockedQuack | undefined> {
+    const lock =
+      mode === 'share' ? Prisma.sql`FOR SHARE` : Prisma.sql`FOR UPDATE`;
     const rows = await tx.$queryRaw<LockedQuack[]>`
       SELECT "id", "userId", "parentId", "rootId", "deletedAt"
       FROM "quack"
       WHERE "id" = ${quackId}
-      FOR UPDATE`;
+      ${lock}`;
     return rows[0];
   }
 }

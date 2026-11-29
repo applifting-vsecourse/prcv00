@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react"
 import { cn } from "@/lib/utils"
 
 import type { Quack } from "@/features/quack/api/quackSchemas"
+import { LikeMessages } from "@/features/quack/components/LikeMessages"
 import { quackElementId, QuackItem } from "@/features/quack/components/QuackItem"
 import { ReplyForm } from "@/features/quack/components/ReplyForm"
 import type { ConversationNode } from "@/features/quack/lib/conversationTree"
@@ -99,27 +100,29 @@ export function Conversation({
 
   return (
     <div className="flex flex-col gap-4">
-      <QuackItem
-        quack={root.quack}
-        currentUserId={currentUserId}
-        isAdmin={isAdmin}
-        isInConversation
-      />
-      {root.quack.user && !root.quack.isDeleted ? (
-        <ReplyForm
-          parentId={root.quack.id}
-          replyToUsername={root.quack.user.username}
-          onPosted={handlePosted}
-          shouldFocus={shouldFocusReply}
+      <LikeMessages>
+        <QuackItem
+          quack={root.quack}
+          currentUserId={currentUserId}
+          isAdmin={isAdmin}
+          isInConversation
         />
-      ) : null}
-      {root.replies.length > 0 ? (
-        renderNodes(root.replies, 1)
-      ) : (
-        <p className="py-8 text-center text-sm text-muted-foreground">
-          No replies yet. Be the first.
-        </p>
-      )}
+        {root.quack.user && !root.quack.isDeleted ? (
+          <ReplyForm
+            parentId={root.quack.id}
+            replyToUsername={root.quack.user.username}
+            onPosted={handlePosted}
+            shouldFocus={shouldFocusReply}
+          />
+        ) : null}
+        {root.replies.length > 0 ? (
+          renderNodes(root.replies, 1)
+        ) : (
+          <p className="py-8 text-center text-sm text-muted-foreground">
+            No replies yet. Be the first.
+          </p>
+        )}
+      </LikeMessages>
     </div>
   )
 }

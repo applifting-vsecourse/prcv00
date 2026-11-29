@@ -33,6 +33,10 @@ export type Quack = {
   // Replies in the whole conversation, not counting placeholders. Only a
   // quack that starts a conversation has any.
   replyCount: number;
+  // How many people like it, and whether the viewer is one of them
+  // (docs/adr/0004). A placeholder has no likes.
+  likeCount: number;
+  likedByMe: boolean;
 };
 
 export class QuackNotFoundError extends Error {

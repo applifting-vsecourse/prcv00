@@ -106,6 +106,12 @@ export class QuackResponseDto {
   })
   replyCount!: number;
 
+  @ApiProperty({ description: 'How many people like it; 0 when deleted' })
+  likeCount!: number;
+
+  @ApiProperty({ description: 'Whether the signed-in user likes it' })
+  likedByMe!: boolean;
+
   static fromDomain(quack: Quack): QuackResponseDto {
     return {
       id: quack.id,
@@ -122,6 +128,8 @@ export class QuackResponseDto {
         : null,
       replyTo: toUserDto(quack.replyTo),
       replyCount: quack.replyCount,
+      likeCount: quack.likeCount,
+      likedByMe: quack.likedByMe,
     };
   }
 }

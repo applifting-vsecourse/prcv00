@@ -17,12 +17,14 @@ export const Route = createFileRoute("/")({
 // Static sample for the preview below. It renders through the same <Quack />
 // component as the real feed, so the landing page can never drift from it.
 // None of the samples is a reply or has any; the preview offers no Reply.
+// Their like counts are only shown; the preview can't be liked.
 const CONVERSATION_START = {
   isDeleted: false,
   parentId: null,
   root: null,
   replyTo: null,
   replyCount: 0,
+  likedByMe: false,
 } as const
 
 const SAMPLE_QUACKS: Quack[] = [
@@ -35,6 +37,7 @@ const SAMPLE_QUACKS: Quack[] = [
     createdAt: new Date("2026-09-22T09:12:00"),
     user: { id: "sample-user-1", name: "Caffeinated Duck", username: "CaffeinatedDuck" },
     poll: null,
+    likeCount: 12,
   },
   {
     id: "sample-poll",
@@ -44,6 +47,7 @@ const SAMPLE_QUACKS: Quack[] = [
     userId: "sample-user-3",
     createdAt: new Date("2026-09-22T08:55:00"),
     user: { id: "sample-user-3", name: "Pond Admin", username: "PondAdmin" },
+    likeCount: 4,
     poll: {
       id: "sample-poll",
       isClosed: false,
@@ -65,6 +69,7 @@ const SAMPLE_QUACKS: Quack[] = [
     createdAt: new Date("2026-09-22T08:40:00"),
     user: { id: "sample-user-2", name: "Deep Duck Thoughts", username: "DeepDuckThoughts" },
     poll: null,
+    likeCount: 7,
   },
 ]
 

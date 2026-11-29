@@ -45,6 +45,10 @@ export const quackSchema = z.object({
   replyTo: quackUserSchema.nullable(),
   // Replies in the conversation this quack starts, deleted ones not counted.
   replyCount: z.number().int().nonnegative(),
+  // How many people like it, and whether I am one of them (docs/adr/0004).
+  // A placeholder has no likes.
+  likeCount: z.number().int().nonnegative(),
+  likedByMe: z.boolean(),
 })
 
 export const quacksSchema = z.array(quackSchema)

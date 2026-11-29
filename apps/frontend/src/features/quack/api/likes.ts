@@ -1,9 +1,16 @@
+import { z } from "zod"
+
+import { api, HTTPError } from "@/lib/api-client"
+
 // Liking a quack and taking the like back (cases.md; docs/adr/0004).
-// TODO: not implemented yet; likes.test.ts and QuackLikes.test.tsx say what
-// these must do.
 
 // A quack's likes as the signed-in user sees them.
-export type QuackLikes = { likeCount: number; likedByMe: boolean }
+export const quackLikesSchema = z.object({
+  likeCount: z.number().int().nonnegative(),
+  likedByMe: z.boolean(),
+})
+
+export type QuackLikes = z.infer<typeof quackLikesSchema>
 
 // The quack was deleted (or never existed) by the time the like arrived.
 export class QuackGoneError extends Error {
@@ -13,10 +20,23 @@ export class QuackGoneError extends Error {
   }
 }
 
-export function likeQuack(_quackId: string): Promise<QuackLikes> {
-  return Promise.reject(new Error("not implemented"))
+const likePath = (quackId: string) => `quacks/${encodeURIComponent(quackId)}/like`
+
+// 404: deleted outright; 409: kept as an empty placeholder. To the person
+// liking it, both mean the quack is gone.
+const isGone = (error: unknown) =>
+  error instanceof HTTPError && (error.response.status === 404 || error.response.status === 409)
+
+async function request(send: () => Promise<unknown>): Promise<QuackLikes> {
+  try {
+    return quackLikesSchema.parse(await send())
+  } catch (error) {
+    throw isGone(error) ? new QuackGoneError() : error
+  }
 }
 
-export function unlikeQuack(_quackId: string): Promise<QuackLikes> {
-  return Promise.reject(new Error("not implemented"))
-}
+export const likeQuack = (quackId: string): Promise<QuackLikes> =>
+  request(() => api.put(likePath(quackId)).json())
+
+export const unlikeQuack = (quackId: string): Promise<QuackLikes> =>
+  request(() => api.delete(likePath(quackId)).json())

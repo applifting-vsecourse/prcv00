@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted, 2026-11-29. From the likes refinement ([cases](../../cases.md)). Not implemented yet.
+Accepted, 2026-11-29. From the likes refinement ([cases](../../cases.md)). Implemented 2026-11-29.
 
 ## Context
 

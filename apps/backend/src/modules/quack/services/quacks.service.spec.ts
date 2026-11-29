@@ -28,6 +28,8 @@ const aQuack = (overrides: Partial<Quack> = {}): Quack => ({
   root: null,
   replyTo: null,
   replyCount: 0,
+  likeCount: 0,
+  likedByMe: false,
   ...overrides,
 });
 
