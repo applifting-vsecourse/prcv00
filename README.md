@@ -50,6 +50,8 @@ Verification/reset emails are printed to the backend terminal (console mailer) u
 pnpm check-all                     # lint + type-check + tests + builds (what CI runs)
 pnpm backend test                  # backend unit tests (jest)
 pnpm frontend test:ci              # frontend component tests (vitest)
+pnpm backend test:int              # backend over HTTP against the quacker_test database (needs the Docker Postgres)
+pnpm frontend e2e                  # Playwright browser tests (reuses running dev servers, or starts them)
 pnpm backend prisma:migrations:run # create + apply a migration after schema changes
 pnpm backend prisma:studio         # browse/edit the database
 pnpm backend seed                  # re-seed the database

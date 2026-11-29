@@ -16,11 +16,17 @@ The worked example is the quack feed: `Quack` model → seed → repository → 
 - `pnpm dev` — everything: env files, Postgres (Docker), migrate, seed, both dev servers
 - `pnpm check-all` — lint + type-check + tests + build (same as CI)
 - `pnpm backend test` / `pnpm frontend test:ci` — unit tests
+- `pnpm backend test:int` — integration tests (`*.int-spec.ts`): the Nest app over HTTP (supertest) against the `quacker_test` database, wiped before each test ([ADR 0003](docs/adr/0003-integration-tests-run-on-node-test.md))
+- `pnpm frontend e2e` — Playwright tests in `apps/frontend/e2e`
 - `pnpm backend prisma:migrations:run` — create/apply migrations after schema changes
 
 ## Conventions
 
 Deliberately sparse — this file grows as the team learns what it expects from generated code. Add rules here when you find yourself repeating the same review feedback.
+
+### CI: four jobs on a pull request
+
+`verify` (format, lint, types, unit tests, build), `test-integration`, `test-e2e` and `test-changes`. The last one is informational: it goes red when a PR removes or rewrites lines in an existing test file (`scripts/check-changed-tests.js`) so a reviewer checks no test got weaker. It is deliberately not a required check — don't make it one, and don't "fix" it by editing the script.
 
 ### UI controls come from the kit
 
