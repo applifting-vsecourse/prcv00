@@ -377,3 +377,42 @@ describe('QuacksService', () => {
     });
   });
 });
+
+// Likes (cases.md R1, R3, R6). The person who likes is always the session's
+// user; the rules about deleted and missing quacks live in the repository.
+describe('QuacksService likes', () => {
+  const alice = { id: 'alice', role: 'user' } as Identity;
+
+  it("R1: likes the quack as the session's user and answers with its likes", async () => {
+    const repository = mock<QuackRepository>();
+    repository.likeQuack.mockResolvedValue({ likeCount: 1, likedByMe: true });
+
+    await expect(
+      new QuacksService(repository).likeQuack(alice, 'q1'),
+    ).resolves.toEqual({ likeCount: 1, likedByMe: true });
+    expect(repository.likeQuack).toHaveBeenCalledWith('q1', 'alice');
+  });
+
+  it("R3: takes back the session's user's like and answers with its likes", async () => {
+    const repository = mock<QuackRepository>();
+    repository.unlikeQuack.mockResolvedValue({
+      likeCount: 0,
+      likedByMe: false,
+    });
+
+    await expect(
+      new QuacksService(repository).unlikeQuack(alice, 'q1'),
+    ).resolves.toEqual({ likeCount: 0, likedByMe: false });
+    expect(repository.unlikeQuack).toHaveBeenCalledWith('q1', 'alice');
+  });
+
+  it('R6: does not ask who wrote the quack: my own quack can be liked too', async () => {
+    const repository = mock<QuackRepository>();
+    repository.findAuthorId.mockResolvedValue('alice');
+    repository.likeQuack.mockResolvedValue({ likeCount: 1, likedByMe: true });
+
+    await expect(
+      new QuacksService(repository).likeQuack(alice, 'q1'),
+    ).resolves.toEqual({ likeCount: 1, likedByMe: true });
+  });
+});

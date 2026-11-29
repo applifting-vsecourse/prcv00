@@ -7,6 +7,7 @@ import {
 import {
   Quack,
   QuackAuthor,
+  QuackLikes,
   QuackMood,
   QuackNotFoundError,
   ReplyToDeletedQuackError,
@@ -234,6 +235,19 @@ export class QuackRepository {
   // with nothing under it goes too. With replies it becomes a placeholder:
   // its content and author are cleared and its poll deleted, its replies stay.
   // See docs/adr/0002.
+  // Adds userId's like to the quack, unless it is already there, and returns
+  // the quack's likes as userId sees them (docs/adr/0004).
+  // TODO: not implemented yet; the tests in quack.repository.spec.ts say what it must do.
+  async likeQuack(quackId: string, userId: string): Promise<QuackLikes> {
+    throw new Error(`not implemented: like ${quackId} by ${userId}`);
+  }
+
+  // Removes userId's like from the quack, if there is one.
+  // TODO: not implemented yet.
+  async unlikeQuack(quackId: string, userId: string): Promise<QuackLikes> {
+    throw new Error(`not implemented: unlike ${quackId} by ${userId}`);
+  }
+
   async deleteQuack(quackId: string, userId: string): Promise<boolean> {
     return this.prisma.$transaction(async (tx) => {
       const quack = await this.lockQuack(tx, quackId);

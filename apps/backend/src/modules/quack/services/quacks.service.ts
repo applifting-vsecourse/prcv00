@@ -6,6 +6,7 @@ import {
   InvalidReplyError,
   NotQuackAuthorError,
   Quack,
+  QuackLikes,
   QuackMood,
   QuackNotFoundError,
 } from '@/modules/quack/domain/quack';
@@ -79,6 +80,16 @@ export class QuacksService {
       // always match what the quack says.
       hashtags: extractHashtags(quackData.text),
     });
+  }
+
+  // TODO: not implemented yet; see quacks.service.spec.ts.
+  async likeQuack(user: Identity, quackId: string): Promise<QuackLikes> {
+    throw new Error(`not implemented: like ${quackId} by ${user.id}`);
+  }
+
+  // TODO: not implemented yet.
+  async unlikeQuack(user: Identity, quackId: string): Promise<QuackLikes> {
+    throw new Error(`not implemented: unlike ${quackId} by ${user.id}`);
   }
 
   // Without replies the quack is gone; with replies only its content and

@@ -58,3 +58,15 @@ export class InvalidReplyError extends Error {
     super('A reply is text only: no mood and no poll');
   }
 }
+
+// A quack's likes as one person sees them (docs/adr/0004).
+export type QuackLikes = {
+  likeCount: number;
+  likedByMe: boolean;
+};
+
+export class LikeDeletedQuackError extends Error {
+  constructor() {
+    super("A deleted quack can't be liked");
+  }
+}

@@ -1,5 +1,6 @@
 import {
   InvalidReplyError,
+  LikeDeletedQuackError,
   NotQuackAuthorError,
   QuackNotFoundError,
   ReplyToDeletedQuackError,
@@ -116,4 +117,55 @@ describe('QuacksController.conversation', () => {
       statusOf(new QuacksController(service).conversation(user, 'q9')),
     ).resolves.toBe(404);
   });
+});
+
+// Likes over HTTP (cases.md R1, R3, R8, R9): who likes comes from the session,
+// a deleted quack answers 409 and a missing one 404.
+describe('QuacksController likes', () => {
+  it('R1: likes as the signed-in user and answers with the likes', async () => {
+    const service = mock<QuacksService>();
+    service.likeQuack.mockResolvedValue({ likeCount: 1, likedByMe: true });
+
+    await expect(
+      new QuacksController(service).like(user, 'q1'),
+    ).resolves.toEqual({ likeCount: 1, likedByMe: true });
+    expect(service.likeQuack).toHaveBeenCalledWith(user, 'q1');
+  });
+
+  it('R3: takes back the signed-in user’s like and answers with the likes', async () => {
+    const service = mock<QuacksService>();
+    service.unlikeQuack.mockResolvedValue({ likeCount: 0, likedByMe: false });
+
+    await expect(
+      new QuacksController(service).unlike(user, 'q1'),
+    ).resolves.toEqual({ likeCount: 0, likedByMe: false });
+    expect(service.unlikeQuack).toHaveBeenCalledWith(user, 'q1');
+  });
+
+  it.each([
+    ['R8: a deleted quack', 409, new LikeDeletedQuackError()],
+    ['R9: a quack that does not exist', 404, new QuackNotFoundError('q9')],
+  ])('answers a like on %s with %i', async (_label, status, error) => {
+    const service = mock<QuacksService>();
+    service.likeQuack.mockRejectedValue(error);
+
+    await expect(
+      statusOf(new QuacksController(service).like(user, 'q1')),
+    ).resolves.toBe(status);
+  });
+
+  it.each([
+    ['R8: a deleted quack', 409, new LikeDeletedQuackError()],
+    ['R9: a quack that does not exist', 404, new QuackNotFoundError('q9')],
+  ])(
+    'answers taking back a like on %s with %i',
+    async (_label, status, error) => {
+      const service = mock<QuacksService>();
+      service.unlikeQuack.mockRejectedValue(error);
+
+      await expect(
+        statusOf(new QuacksController(service).unlike(user, 'q1')),
+      ).resolves.toBe(status);
+    },
+  );
 });
