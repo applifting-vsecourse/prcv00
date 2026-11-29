@@ -45,7 +45,7 @@ describe('QuacksController.delete', () => {
 
     await expect(
       statusOf(new QuacksController(service).delete(user, 'q1')),
-    ).resolves.toBe(403);
+    ).resolves.toBe(401);
   });
 
   it('answers 404 for a quack that does not exist (or is already gone)', async () => {
